@@ -340,6 +340,66 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1158112276
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1158112278}
+  - component: {fileID: 1158112277}
+  m_Layer: 0
+  m_Name: GameManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1158112277
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1158112276}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12bcfa1ce3631404cb077722176a0107, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StarCatcher.GameManager
+  duration: 60
+  spawnEvery: 0.6
+  meteorChance: 0.24
+  starScore: 10
+  initialLives: 3
+  starPrefab: {fileID: 3539068631777185491, guid: 9b2e7c8b11250614bb135370c01890bc, type: 3}
+  meteorPrefab: {fileID: 1887959313719257662, guid: d1ea982a025a7284b89e068473b13dc0, type: 3}
+  scoreText: {fileID: 0}
+  livesText: {fileID: 0}
+  timeText: {fileID: 0}
+  statusText: {fileID: 0}
+  startButtonLabel: {fileID: 0}
+  messagePanel: {fileID: 0}
+  spawnMinX: -8
+  spawnMaxX: 8
+  spawnY: 5.6
+--- !u!4 &1158112278
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1158112276}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2045956392
 GameObject:
   m_ObjectHideFlags: 0
@@ -529,3 +589,4 @@ SceneRoots:
   - {fileID: 519420032}
   - {fileID: 619394802}
   - {fileID: 2045956397}
+  - {fileID: 1158112278}
