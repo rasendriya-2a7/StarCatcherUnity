@@ -30,6 +30,11 @@ namespace StarCatcher
         public TMP_Text startButtonLabel;
         public GameObject messagePanel;
 
+        [Header("Effects & Audio")]
+        public AudioSource audioSource;
+        public AudioClip starCatchClip;
+        public ParticleSystem starCatchEffectPrefab;
+
         [Header("Spawn Bounds")]
         public float spawnMinX = -8f;
         public float spawnMaxX = 8f;
@@ -38,9 +43,13 @@ namespace StarCatcher
         public bool IsPlaying { get; private set; }
         public int Score => _score;
         public int Lives => _lives;
+        public int HighScore => _highScore;
+
+        private const string HighScoreKey = "StarCatcher_HighScore";
 
         private int _score;
         private int _lives;
+        private int _highScore;
         private float _elapsed;
         private float _spawnTimer;
         private PlayerController _player;
@@ -55,6 +64,11 @@ namespace StarCatcher
 
             Instance = this;
             _player = FindFirstObjectByType<PlayerController>();
+            if (audioSource == null)
+            {
+                audioSource = GetComponent<AudioSource>();
+            }
+            _highScore = PlayerPrefs.GetInt(HighScoreKey, 0);
         }
 
         private void Start()
@@ -63,6 +77,7 @@ namespace StarCatcher
             _lives = initialLives;
             _elapsed = 0f;
             IsPlaying = false;
+            _highScore = PlayerPrefs.GetInt(HighScoreKey, 0);
 
             if (startButtonLabel != null)
             {
@@ -73,7 +88,7 @@ namespace StarCatcher
                 statusText.text = "Siap dimainkan.";
             }
 
-            ShowMessage("Siap menangkap bintang?", "Klik Mulai permainan");
+            ShowMessage("Siap menangkap bintang?", $"Klik Mulai permainan\nSkor tertinggi: {_highScore}");
             UpdateHud();
         }
 
@@ -154,6 +169,7 @@ namespace StarCatcher
             else
             {
                 _score += starScore;
+                PlayStarCatchEffects(position);
             }
 
             UpdateHud();
@@ -183,17 +199,49 @@ namespace StarCatcher
             }
         }
 
+        private void PlayStarCatchEffects(Vector3 position)
+        {
+            if (audioSource != null && starCatchClip != null)
+            {
+                audioSource.PlayOneShot(starCatchClip);
+            }
+
+            if (starCatchEffectPrefab != null)
+            {
+                ParticleSystem fx = Instantiate(starCatchEffectPrefab, position, Quaternion.identity);
+                fx.Play();
+                if (Application.isPlaying)
+                {
+                    Destroy(fx.gameObject, 1.5f);
+                }
+                else
+                {
+                    DestroyImmediate(fx.gameObject);
+                }
+            }
+        }
+
         private void EndGame()
         {
             IsPlaying = false;
             ClearFallingItems();
             UpdateHud();
 
-            ShowMessage("Permainan selesai", "Skor akhir: " + _score);
+            bool isNewHighScore = _score > _highScore;
+            if (isNewHighScore)
+            {
+                _highScore = _score;
+                PlayerPrefs.SetInt(HighScoreKey, _highScore);
+                PlayerPrefs.Save();
+            }
+
+            string title = isNewHighScore ? "Rekor baru!" : "Permainan selesai";
+            string subtitle = $"Skor akhir: {_score}\nSkor tertinggi: {_highScore}";
+            ShowMessage(title, subtitle);
 
             if (statusText != null)
             {
-                statusText.text = "Selesai! Skor akhir " + _score + ". Tekan Mulai ulang untuk mencoba lagi.";
+                statusText.text = $"Selesai! Skor akhir {_score} (Tertinggi: {_highScore}). Tekan Mulai ulang untuk mencoba lagi.";
             }
         }
 

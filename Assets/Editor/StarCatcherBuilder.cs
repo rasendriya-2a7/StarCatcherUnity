@@ -231,11 +231,11 @@ namespace StarCatcher.Editor
             panelImg.color = panelBg;
 
             CreateTmpText("TitleText", panelGo.transform, "Siap menangkap bintang?", 26f, FontStyles.Bold, gold,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 24f), new Vector2(430f, 40f),
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 28f), new Vector2(430f, 40f),
                 TextAlignmentOptions.Center);
 
-            CreateTmpText("SubtitleText", panelGo.transform, "Klik Mulai permainan", 18f, FontStyles.Normal, lightText,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -16f), new Vector2(430f, 32f),
+            CreateTmpText("SubtitleText", panelGo.transform, "Klik Mulai permainan\nSkor tertinggi: 0", 18f, FontStyles.Normal, lightText,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(430f, 56f),
                 TextAlignmentOptions.Center);
 
             // Buttons: Kiri, Mulai, Kanan
@@ -406,6 +406,217 @@ namespace StarCatcher.Editor
             }
 
             return btn;
+        }
+
+        public static void Step6_AddEffects()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+            // Create StarCatchEffect prefab
+            if (!AssetDatabase.IsValidFolder("Assets/Prefabs"))
+            {
+                AssetDatabase.CreateFolder("Assets", "Prefabs");
+            }
+
+            const string effectPrefabPath = "Assets/Prefabs/StarCatchEffect.prefab";
+            var fxGo = new GameObject("StarCatchEffect");
+            var ps = fxGo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.duration = 0.4f;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 3.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.24f);
+            main.startColor = new Color(247f / 255f, 195f / 255f, 94f / 255f, 1f);
+            main.stopAction = ParticleSystemStopAction.Destroy;
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 14) });
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.15f;
+
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+
+            var psRenderer = fxGo.GetComponent<ParticleSystemRenderer>();
+            psRenderer.sortingOrder = 5;
+            var particleMat = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Particle.mat")
+                              ?? AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
+            if (particleMat != null)
+            {
+                psRenderer.sharedMaterial = particleMat;
+            }
+
+            var savedEffectPrefab = PrefabUtility.SaveAsPrefabAsset(fxGo, effectPrefabPath);
+            Object.DestroyImmediate(fxGo);
+
+            // Configure GameManager AudioSource, AudioClip, and ParticleSystem prefab
+            var gm = Object.FindFirstObjectByType<GameManager>();
+            if (gm == null)
+            {
+                throw new System.InvalidOperationException("GameManager not found in SampleScene.");
+            }
+
+            var audioSource = gm.GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gm.gameObject.AddComponent<AudioSource>();
+            }
+            audioSource.playOnAwake = false;
+
+            var starClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/StarCatch.wav");
+            if (starClip == null)
+            {
+                throw new System.InvalidOperationException("Missing AudioClip at Assets/Audio/StarCatch.wav.");
+            }
+
+            gm.audioSource = audioSource;
+            gm.starCatchClip = starClip;
+            gm.starCatchEffectPrefab = savedEffectPrefab.GetComponent<ParticleSystem>();
+
+            // Ensure MessagePanel SubtitleText has enough room for 2 lines (score + high score)
+            if (gm.messagePanel != null)
+            {
+                var titleTransform = gm.messagePanel.transform.Find("TitleText");
+                if (titleTransform != null)
+                {
+                    var rt = titleTransform.GetComponent<RectTransform>();
+                    rt.anchoredPosition = new Vector2(0f, 28f);
+                }
+
+                var subTransform = gm.messagePanel.transform.Find("SubtitleText");
+                if (subTransform != null)
+                {
+                    var rt = subTransform.GetComponent<RectTransform>();
+                    rt.anchoredPosition = new Vector2(0f, -20f);
+                    rt.sizeDelta = new Vector2(430f, 56f);
+                }
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("Step6_AddEffects completed.");
+        }
+
+        public static void VerifyProject()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+            var cam = Camera.main;
+            if (cam == null || !cam.orthographic || !Mathf.Approximately(cam.orthographicSize, 5f))
+            {
+                throw new System.Exception("Main Camera configuration invalid.");
+            }
+
+            var player = Object.FindFirstObjectByType<PlayerController>();
+            if (player == null || !player.CompareTag("Player"))
+            {
+                throw new System.Exception("Player missing or wrong tag.");
+            }
+            var playerBox = player.GetComponent<BoxCollider2D>();
+            var playerRb = player.GetComponent<Rigidbody2D>();
+            if (playerBox == null || playerBox.isTrigger || playerRb == null || playerRb.bodyType != RigidbodyType2D.Kinematic)
+            {
+                throw new System.Exception("Player Collider2D/Rigidbody2D invalid.");
+            }
+
+            var starPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Star.prefab");
+            var meteorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Meteor.prefab");
+            var effectPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/StarCatchEffect.prefab");
+            if (starPrefab == null || meteorPrefab == null || effectPrefab == null)
+            {
+                throw new System.Exception("Missing prefabs (Star, Meteor, or StarCatchEffect).");
+            }
+            if (starPrefab.GetComponent<FallingItem>().isMeteor || !meteorPrefab.GetComponent<FallingItem>().isMeteor)
+            {
+                throw new System.Exception("FallingItem.isMeteor flag mismatch on prefabs.");
+            }
+
+            var gm = Object.FindFirstObjectByType<GameManager>();
+            if (gm == null || gm.starPrefab == null || gm.meteorPrefab == null ||
+                gm.scoreText == null || gm.livesText == null || gm.timeText == null ||
+                gm.statusText == null || gm.startButtonLabel == null || gm.messagePanel == null ||
+                gm.audioSource == null || gm.starCatchClip == null || gm.starCatchEffectPrefab == null)
+            {
+                throw new System.Exception("GameManager has unassigned references.");
+            }
+
+            var es = Object.FindFirstObjectByType<EventSystem>();
+            if (es == null || es.GetComponent<InputSystemUIInputModule>() == null)
+            {
+                throw new System.Exception("EventSystem or InputSystemUIInputModule missing.");
+            }
+
+            // Exercise GameManager runtime logic cleanly and restore PlayerPrefs afterwards
+            const string key = "StarCatcher_HighScore";
+            bool hadKey = PlayerPrefs.HasKey(key);
+            int prevHigh = PlayerPrefs.GetInt(key, 0);
+            try
+            {
+                PlayerPrefs.DeleteKey(key);
+                var awakeMethod = typeof(GameManager).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var startMethod = typeof(GameManager).GetMethod("Start", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                awakeMethod.Invoke(gm, null);
+                startMethod.Invoke(gm, null);
+
+                gm.StartGame();
+                if (!gm.IsPlaying || gm.Score != 0 || gm.Lives != gm.initialLives)
+                {
+                    throw new System.Exception("StartGame failed to initialize state.");
+                }
+
+                gm.HandleItemCaught(false, Vector3.zero);
+                if (gm.Score != gm.starScore)
+                {
+                    throw new System.Exception("Star catch did not award score.");
+                }
+
+                // Trigger 3 meteor hits to end game and test PlayerPrefs high score
+                gm.HandleItemCaught(true, Vector3.zero);
+                gm.HandleItemCaught(true, Vector3.zero);
+                gm.HandleItemCaught(true, Vector3.zero);
+
+                if (gm.IsPlaying || gm.Lives != 0 || gm.HighScore != gm.starScore || PlayerPrefs.GetInt(key, -1) != gm.starScore)
+                {
+                    throw new System.Exception($"EndGame/HighScore verification failed. HighScore={gm.HighScore}, Pref={PlayerPrefs.GetInt(key, -1)}");
+                }
+
+                var panelTexts = gm.messagePanel.GetComponentsInChildren<TMP_Text>(true);
+                if (panelTexts.Length < 2 || panelTexts[0].text != "Rekor baru!" || !panelTexts[1].text.Contains("Skor tertinggi: " + gm.starScore))
+                {
+                    throw new System.Exception("MessagePanel did not display high score properly.");
+                }
+            }
+            finally
+            {
+                if (hadKey)
+                {
+                    PlayerPrefs.SetInt(key, prevHigh);
+                }
+                else
+                {
+                    PlayerPrefs.DeleteKey(key);
+                }
+                PlayerPrefs.Save();
+
+                // Clean up any spawned particle objects and reload scene clean
+                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+
+            Debug.Log("ALL_VERIFICATIONS_PASSED");
         }
     }
 }
